@@ -44,6 +44,11 @@ public:
         CMT_SET_CLIPBOARD,
         CMT_SET_DISPLAY_POWER,
         CMT_ROTATE_DEVICE,
+        // VenMirror: dispositivos HID virtuales (UHID) en el teléfono; mismo
+        // protocolo que scrcpy 4.1 (--gamepad=uhid / --keyboard=uhid).
+        CMT_UHID_CREATE = 12,
+        CMT_UHID_INPUT = 13,
+        CMT_UHID_DESTROY = 14,
         CMT_OPEN_HARD_KEYBOARD_SETTINGS = 15,
         CMT_START_APP,
         CMT_RESET_VIDEO,
@@ -84,6 +89,10 @@ public:
     void setStartAppData(const QString &name);
     void setScanFileData(const QString &path);
     void setResizeDisplayData(const QSize &size);
+    // VenMirror: UHID (ver controlmsg.cpp para el formato exacto).
+    void setUhidCreateData(quint16 id, quint16 vendorId, quint16 productId, const QString &name, const QByteArray &reportDesc);
+    void setUhidInputData(quint16 id, const QByteArray &data);
+    void setUhidDestroyData(quint16 id);
 
     ControlMsgType type() const { return m_data.type; }
     QByteArray serializeData();
@@ -162,6 +171,26 @@ private:
             {
                 char *path = Q_NULLPTR;
             } scanFile;
+            struct
+            {
+                quint16 id;
+                quint16 vendorId;
+                quint16 productId;
+                char *name = Q_NULLPTR;
+                quint16 nameSize;
+                char *reportDesc = Q_NULLPTR;
+                quint16 reportDescSize;
+            } uhidCreate;
+            struct
+            {
+                quint16 id;
+                char *data = Q_NULLPTR;
+                quint16 size;
+            } uhidInput;
+            struct
+            {
+                quint16 id;
+            } uhidDestroy;
         };
 
         ControlMsgData() {}

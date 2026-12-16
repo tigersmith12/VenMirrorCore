@@ -194,6 +194,30 @@ void Device::setCameraTorch(bool on)
     m_controller->setCameraTorch(on);
 }
 
+void Device::uhidCreate(quint16 id, quint16 vendorId, quint16 productId, const QString &name, const QByteArray &reportDesc)
+{
+    if (isCameraMode() || !m_controller) {
+        return;
+    }
+    m_controller->uhidCreate(id, vendorId, productId, name, reportDesc);
+}
+
+void Device::uhidInput(quint16 id, const QByteArray &data)
+{
+    if (isCameraMode() || !m_controller) {
+        return;
+    }
+    m_controller->uhidInput(id, data);
+}
+
+void Device::uhidDestroy(quint16 id)
+{
+    if (isCameraMode() || !m_controller) {
+        return;
+    }
+    m_controller->uhidDestroy(id);
+}
+
 void Device::cameraZoomIn()
 {
     if (!isCameraMode() || !m_controller) {

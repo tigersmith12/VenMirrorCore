@@ -291,6 +291,27 @@ void Controller::setCameraTorch(bool on)
     postControlMsg(controlMsg);
 }
 
+void Controller::uhidCreate(quint16 id, quint16 vendorId, quint16 productId, const QString &name, const QByteArray &reportDesc)
+{
+    ControlMsg *controlMsg = new ControlMsg(ControlMsg::CMT_UHID_CREATE);
+    controlMsg->setUhidCreateData(id, vendorId, productId, name, reportDesc);
+    postControlMsg(controlMsg);
+}
+
+void Controller::uhidInput(quint16 id, const QByteArray &data)
+{
+    ControlMsg *controlMsg = new ControlMsg(ControlMsg::CMT_UHID_INPUT);
+    controlMsg->setUhidInputData(id, data);
+    postControlMsg(controlMsg);
+}
+
+void Controller::uhidDestroy(quint16 id)
+{
+    ControlMsg *controlMsg = new ControlMsg(ControlMsg::CMT_UHID_DESTROY);
+    controlMsg->setUhidDestroyData(id);
+    postControlMsg(controlMsg);
+}
+
 void Controller::cameraZoomIn()
 {
     postControlMsg(new ControlMsg(ControlMsg::CMT_CAMERA_ZOOM_IN));

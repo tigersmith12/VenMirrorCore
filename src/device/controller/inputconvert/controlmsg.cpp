@@ -26,6 +26,14 @@ ControlMsg::~ControlMsg()
     } else if (CMT_SCAN_FILE == m_data.type && Q_NULLPTR != m_data.scanFile.path) {
         delete[] m_data.scanFile.path;
         m_data.scanFile.path = Q_NULLPTR;
+    } else if (CMT_UHID_CREATE == m_data.type) {
+        delete[] m_data.uhidCreate.name;
+        m_data.uhidCreate.name = Q_NULLPTR;
+        delete[] m_data.uhidCreate.reportDesc;
+        m_data.uhidCreate.reportDesc = Q_NULLPTR;
+    } else if (CMT_UHID_INPUT == m_data.type) {
+        delete[] m_data.uhidInput.data;
+        m_data.uhidInput.data = Q_NULLPTR;
     }
 }
 
@@ -132,6 +140,57 @@ void ControlMsg::setResizeDisplayData(const QSize &size)
 {
     m_data.resizeDisplay.width = static_cast<quint16>(qBound(1, size.width(), 0xffff));
     m_data.resizeDisplay.height = static_cast<quint16>(qBound(1, size.height(), 0xffff));
+}
+
+// VenMirror: dispositivos HID virtuales (UHID). Mismo formato que
+// scrcpy 4.1 (app/src/control_msg.c, server ControlMessageReader.java).
+void ControlMsg::setUhidCreateData(quint16 id, quint16 vendorId, quint16 productId, const QString &name, const QByteArray &reportDesc)
+{
+    m_data.uhidCreate.id = id;
+    m_data.uhidCreate.vendorId = vendorId;
+    m_data.uhidCreate.productId = productId;
+    // Nombre: longitud en 1 byte (max 127), sin terminador.
+    QByteArray utf8 = name.toUtf8().left(127);
+    m_data.uhidCreate.nameSize = static_cast<quint16>(utf8.size());
+    m_data.uhidCreate.name = new char[utf8.size() + 1];
+    memcpy(m_data.uhidCreate.name, utf8.constData(), utf8.size());
+    m_data.uhidCreate.name[utf8.size()] = '\0';
+    // Descriptor length is an unsigned 16-bit field in scrcpy's protocol.
+    // Reject oversized input instead of silently wrapping the wire length.
+    if (reportDesc.size() > 0xffff) {
+        qWarning() << "UHID report descriptor exceeds protocol limit" << reportDesc.size();
+        m_data.uhidCreate.reportDescSize = 0;
+        m_data.uhidCreate.reportDesc = Q_NULLPTR;
+        return;
+    }
+    m_data.uhidCreate.reportDescSize = static_cast<quint16>(reportDesc.size());
+    m_data.uhidCreate.reportDesc = new char[reportDesc.size() + 1];
+    if (!reportDesc.isEmpty()) {
+        memcpy(m_data.uhidCreate.reportDesc, reportDesc.constData(), reportDesc.size());
+    }
+    m_data.uhidCreate.reportDesc[reportDesc.size()] = '\0';
+}
+
+void ControlMsg::setUhidInputData(quint16 id, const QByteArray &data)
+{
+    m_data.uhidInput.id = id;
+    if (data.size() > 0xffff) {
+        qWarning() << "UHID input exceeds protocol limit" << data.size();
+        m_data.uhidInput.size = 0;
+        m_data.uhidInput.data = Q_NULLPTR;
+        return;
+    }
+    m_data.uhidInput.size = static_cast<quint16>(data.size());
+    m_data.uhidInput.data = new char[data.size() + 1];
+    if (!data.isEmpty()) {
+        memcpy(m_data.uhidInput.data, data.constData(), data.size());
+    }
+    m_data.uhidInput.data[data.size()] = '\0';
+}
+
+void ControlMsg::setUhidDestroyData(quint16 id)
+{
+    m_data.uhidDestroy.id = id;
 }
 
 void ControlMsg::writePosition(QBuffer &buffer, const QRect &value)
@@ -246,6 +305,33 @@ QByteArray ControlMsg::serializeData()
             buffer.write(m_data.scanFile.path, length);
         }
     } break;
+    case CMT_UHID_CREATE: {
+        // type, id(2), vendorId(2), productId(2), nameLen(1) + name,
+        // descLen(2) + report descriptor.
+        BufferUtil::write16(buffer, m_data.uhidCreate.id);
+        BufferUtil::write16(buffer, m_data.uhidCreate.vendorId);
+        BufferUtil::write16(buffer, m_data.uhidCreate.productId);
+        buffer.putChar(static_cast<char>(m_data.uhidCreate.nameSize));
+        if (m_data.uhidCreate.nameSize) {
+            buffer.write(m_data.uhidCreate.name, m_data.uhidCreate.nameSize);
+        }
+        BufferUtil::write16(buffer, m_data.uhidCreate.reportDescSize);
+        if (m_data.uhidCreate.reportDescSize) {
+            buffer.write(m_data.uhidCreate.reportDesc, m_data.uhidCreate.reportDescSize);
+        }
+    } break;
+    case CMT_UHID_INPUT: {
+        // type, id(2), size(2) + data.
+        BufferUtil::write16(buffer, m_data.uhidInput.id);
+        BufferUtil::write16(buffer, m_data.uhidInput.size);
+        if (m_data.uhidInput.size) {
+            buffer.write(m_data.uhidInput.data, m_data.uhidInput.size);
+        }
+    } break;
+    case CMT_UHID_DESTROY:
+        // type, id(2).
+        BufferUtil::write16(buffer, m_data.uhidDestroy.id);
+        break;
     case CMT_EXPAND_NOTIFICATION_PANEL:
     case CMT_EXPAND_SETTINGS_PANEL:
     case CMT_COLLAPSE_PANELS:

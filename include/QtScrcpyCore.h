@@ -1,4 +1,5 @@
 #pragma once
+#include <QByteArray>
 #include <QPointer>
 #include <QMouseEvent>
 
@@ -139,6 +140,14 @@ public:
     virtual void setCameraTorch(bool on) { Q_UNUSED(on); }
     virtual void cameraZoomIn() {}
     virtual void cameraZoomOut() {}
+    // VenMirror: dispositivo HID virtual en el teléfono (UHID). El
+    // servidor lo crea en /dev/uhid; se ve como un mando/teclado físico.
+    // id es un número libre (1..65535) para referirse a él después.
+    virtual void uhidCreate(quint16 id, quint16 vendorId, quint16 productId, const QString &name, const QByteArray &reportDesc) {
+        Q_UNUSED(id); Q_UNUSED(vendorId); Q_UNUSED(productId); Q_UNUSED(name); Q_UNUSED(reportDesc);
+    }
+    virtual void uhidInput(quint16 id, const QByteArray &data) { Q_UNUSED(id); Q_UNUSED(data); }
+    virtual void uhidDestroy(quint16 id) { Q_UNUSED(id); }
 
     virtual bool isReversePort(quint16 port) = 0;
     virtual const QString &getSerial() = 0;
