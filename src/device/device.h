@@ -73,6 +73,10 @@ public:
     void setCameraTorch(bool on) override;
     void cameraZoomIn() override;
     void cameraZoomOut() override;
+    // VenMirror: dispositivo HID virtual en el teléfono (UHID).
+    void uhidCreate(quint16 id, quint16 vendorId, quint16 productId, const QString &name, const QByteArray &reportDesc) override;
+    void uhidInput(quint16 id, const QByteArray &data) override;
+    void uhidDestroy(quint16 id) override;
 
     bool isReversePort(quint16 port) override;
     const QString &getSerial() override;

@@ -51,6 +51,12 @@ public:
     void setCameraTorch(bool on);
     void cameraZoomIn();
     void cameraZoomOut();
+    // VenMirror: dispositivo HID virtual en el teléfono (UHID). El
+    // servidor (scrcpy-server 4.1) crea un dispositivo de entrada real
+    // (/dev/uhid) que los juegos ven como un mando físico.
+    void uhidCreate(quint16 id, quint16 vendorId, quint16 productId, const QString &name, const QByteArray &reportDesc);
+    void uhidInput(quint16 id, const QByteArray &data);
+    void uhidDestroy(quint16 id);
 
     // for input convert
     void mouseEvent(const QMouseEvent *from, const QSize &frameSize, const QSize &showSize);
